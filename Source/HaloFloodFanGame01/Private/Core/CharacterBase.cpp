@@ -503,8 +503,7 @@ void ACharacterBase::MC_OnHealthDepleted_Implementation(float Damage, FVector Fo
 	SetRootComponent(GetMesh());
 	if (Force.Length() > 50000 || !DeathAnim || bIsInVehicle || GetMovementComponent()->IsFalling() || (HitBoxNameMap.Contains(HitBoneName) && HitBoxNameMap[HitBoneName]=="Head"))
 	{
-		GetMesh()->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
-		GetMesh()->SetSimulatePhysics(true);
+		CreateRagdollCorpse();
 		if (HitBoxNameMap.Contains(HitBoneName) && HitBoxNameMap[HitBoneName]=="Head")
 			GetMesh()->AddImpulseAtLocation(((Force*7 + FVector(0,0,1)*Force.Length()*10) * GetMesh()->GetMass())*0.005, HitLocation, HitBoneName);
 		else
@@ -528,6 +527,10 @@ void ACharacterBase::MC_OnHealthDepleted_Implementation(float Damage, FVector Fo
 
 void ACharacterBase::CreateRagdollCorpse() const
 {
+	GetMesh()->SetAnimationMode(EAnimationMode::AnimationSingleNode);
+	GetMesh()->SetAnimation(nullptr);
+	GetMesh()->SetAnimInstanceClass(nullptr);
+	GetMesh()->Stop();
 	GetMesh()->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
 	GetMesh()->SetSimulatePhysics(true);
 	//GetMesh()->SetComponentTickEnabled(false);
