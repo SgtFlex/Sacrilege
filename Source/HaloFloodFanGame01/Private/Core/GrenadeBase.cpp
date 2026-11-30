@@ -93,6 +93,10 @@ void AGrenadeBase::SetArmed_Implementation(bool NewArmed)
 	PickupComponent->SetEnabled(!NewArmed);
 	if (NewArmed)
 	{
+		if (!GetWorldTimerManager().TimerExists(MaxArmTimer))
+		{
+			GetWorldTimerManager().SetTimer(MaxArmTimer, this, &AGrenadeBase::Explode, ArmedAutoDetonateTime);
+		}
 		Mesh->SetCollisionResponseToChannel(ECollisionChannel::ECC_PhysicsBody, ECollisionResponse::ECR_Block);
 		Mesh->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
 		Mesh->SetSimulatePhysics(false);

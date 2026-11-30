@@ -25,6 +25,9 @@ public:
 	AGrenadeBase();
 
 	UPROPERTY(EditAnywhere)
+	float ArmedAutoDetonateTime = 30;
+
+	UPROPERTY(EditAnywhere)
 	float FuseTime = 2;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, meta = (ExposeOnSpawn))
@@ -64,6 +67,8 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	UStaticMeshComponent* Mesh;
+
+	FTimerHandle MaxArmTimer;
 
 	FTimerHandle FuseTimer;
 
