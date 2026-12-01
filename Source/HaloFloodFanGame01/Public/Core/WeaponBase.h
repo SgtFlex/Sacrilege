@@ -94,7 +94,7 @@ public:
 	void Reload();
 
 	void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
-	
+
 	virtual void OnRep_AttachmentReplication() override;
 
 public:

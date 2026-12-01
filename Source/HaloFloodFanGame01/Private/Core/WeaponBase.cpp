@@ -26,6 +26,7 @@ AWeaponBase::AWeaponBase()
 	Mesh->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::OnlyTickPoseWhenRendered;
 	Mesh->SetCollisionResponseToChannel(ECC_GameTraceChannel4, ECR_Block);
 	SetReplicateMovement(true);
+	Mesh->SetIsReplicated(true);
 }
 
 // Called every frame
@@ -264,17 +265,10 @@ void AWeaponBase::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifet
 
 void AWeaponBase::OnRep_AttachmentReplication()
 {
-	GEngine->AddOnScreenDebugMessage(-1, 1, FColor::Red,TEXT("Test"));
-	if (APawn* OwnerPawn = Cast<APawn>(GetOwner()))
+	if (CharacterOwner && CharacterOwner->IsLocallyControlled())
 	{
-		if (OwnerPawn->IsLocallyControlled())
-		{
-			GEngine->AddOnScreenDebugMessage(-1, 1, FColor::Red,TEXT("HasOwner"));
-
-			return;
-		}
+		return;
 	}
-
 	Super::OnRep_AttachmentReplication();
 }
 
