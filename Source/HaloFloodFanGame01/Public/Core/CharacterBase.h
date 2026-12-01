@@ -317,8 +317,8 @@ public:
 	UFUNCTION(Server, Reliable)
 	virtual void Server_PickupWeapon(AWeaponBase* Gun);
 	
-	// UFUNCTION(NetMulticast, Reliable, BlueprintCallable)
-	// virtual void Multi_PickupWeapon(AWeaponBase* Gun);
+	UFUNCTION(NetMulticast, Unreliable, BlueprintCallable)
+	virtual void Multi_PickupWeapon(AWeaponBase* Gun);
 
 	UFUNCTION()
 	void OnRep_EquippedWeapon();
@@ -331,6 +331,12 @@ public:
 
 	UFUNCTION(BlueprintCallable)
 	void DropWeapon(AWeaponBase* Gun);
+	
+	UFUNCTION(Server, Reliable)
+	void ServerDropWeapon(AWeaponBase* Gun);
+	
+	UFUNCTION(NetMulticast, Reliable)
+	void MulticastDropWeapon(AWeaponBase* Gun);
 
 	UFUNCTION()
 	void RagdollSettled(UPrimitiveComponent* Component, FName Name);

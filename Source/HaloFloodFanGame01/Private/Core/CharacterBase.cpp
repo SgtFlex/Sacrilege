@@ -1052,6 +1052,7 @@ void ACharacterBase::SecondaryAttack_End()
 
 void ACharacterBase::DrawEquippedWeapon()
 {
+	GEngine->AddOnScreenDebugMessage(-1, 5, FColor::Red, TEXT("Calling DrawEquippedWeapon"));
 	if (!EquippedWeapon)
 	{
 		UE_LOG(LogTemp, Warning, TEXT("No equipped weapon for: %s"), *GetName());
@@ -1086,7 +1087,7 @@ void ACharacterBase::ClientSetupViewmodel_Implementation(bool bFirstPerson)
     	if (bFirstPerson && IsLocallyViewed())
     	{
     		GetMesh1P()->bPauseAnims = false;
-    		if (EquippedWeapon->DrawSFX) UGameplayStatics::PlaySoundAtLocation(GetWorld(), EquippedWeapon->DrawSFX, GetActorLocation());
+    		//if (EquippedWeapon->DrawSFX) UGameplayStatics::PlaySoundAtLocation(GetWorld(), EquippedWeapon->DrawSFX, GetActorLocation());
     		EquippedWeapon->AttachToComponent(GetMesh1P(), FAttachmentTransformRules::SnapToTargetNotIncludingScale, "GripPoint");
     		if (EquippedWeapon->DrawAnimation1P)
     		{
@@ -1131,6 +1132,9 @@ void ACharacterBase::MulticastHolsterEquippedWeapon_Implementation()
 void ACharacterBase::PickupWeapon(AWeaponBase* Gun)
 {
 	if (!bCanUseWeapons) return;
+	Gun->SetReplicateMovement(false);
+	Gun->SetOwner(this);
+	Gun->ForceNetUpdate();
 	if (HasAuthority())
 	{
 		Server_PickupWeapon(Gun);
@@ -1140,16 +1144,16 @@ void ACharacterBase::PickupWeapon(AWeaponBase* Gun)
 void ACharacterBase::Server_PickupWeapon_Implementation(AWeaponBase* Gun)
 {
 	// Server_PickupWeapon(Gun);
+	Gun->SetReplicateMovement(false);
 	Gun->SetOwner(this);
 	Gun->ForceNetUpdate();
-	//Gun->SetReplicateMovement(false);
 	Gun->Mesh->SetSimulatePhysics(false);
 	Gun->SetActorEnableCollision(false);
 	
 	UE_LOG(LogTemp, Warning, TEXT("%s picked up %s"), *GetName(), *Gun->GetName());
 
-	Gun->AttachToComponent(GetMesh(), FAttachmentTransformRules::SnapToTargetNotIncludingScale, "GripPoint");
-	Gun->Pickup(this);
+	//Gun->AttachToComponent(GetMesh(), FAttachmentTransformRules::SnapToTargetNotIncludingScale, "GripPoint");
+	//Gun->Pickup(this);
 	
 	if (!EquippedWeapon)
 	{
@@ -1162,7 +1166,7 @@ void ACharacterBase::Server_PickupWeapon_Implementation(AWeaponBase* Gun)
 		auto TempGun = EquippedWeapon;
 		EquippedWeapon = HolsteredWeapon;
 		HolsteredWeapon = TempGun;
-		DrawEquippedWeapon();
+		//DrawEquippedWeapon();
 	} else
 	{
 		DropEquippedWeapon();
@@ -1174,43 +1178,43 @@ void ACharacterBase::Server_PickupWeapon_Implementation(AWeaponBase* Gun)
 		WeaponsUpdated.Broadcast(EquippedWeapon, HolsteredWeapon);
 	}
 	//If we're the server, then run EquipWeapon since we don't get RepNotifies
-	if (HasAuthority())
-		DrawEquippedWeapon();
+	OnRep_EquippedWeapon();
 
-	// Multi_PickupWeapon(Gun);
+	Multi_PickupWeapon(Gun);
 }
-//
-// void ACharacterBase::Multi_PickupWeapon_Implementation(AWeaponBase* Gun)
-// {
-// 	Gun->Mesh->SetSimulatePhysics(false);
-// 	Gun->SetActorEnableCollision(false);
-// 	Gun->OnPickup(this);
-// 	
-// 	if (!EquippedWeapon)
-// 	{
-// 		EquippedWeapon = Gun;
-// 	} else if (!HolsteredWeapon)
-// 	{
-// 		HolsteredWeapon = Gun;
-// 		Gun->SetActorHiddenInGame(true);
-// 	} else
-// 	{
-// 		DropWeapon();
-// 		EquippedWeapon = Gun;
-// 	}
-// 	//EquipWeapon(EquippedWeapon);
-// }
+
+//OnRep_EquippedWeapon is for persistent-state changes, while this function should be for One-shot events such as equipping sounds
+void ACharacterBase::Multi_PickupWeapon_Implementation(AWeaponBase* Gun)
+{
+	if (EquippedWeapon->DrawSFX) UGameplayStatics::PlaySoundAtLocation(GetWorld(), EquippedWeapon->DrawSFX, GetActorLocation());
+}
 
 void ACharacterBase::OnRep_EquippedWeapon()
 {
 	if (!EquippedWeapon) return;
-	DrawEquippedWeapon();
+	//Ignore incoming position updates from server
+	EquippedWeapon->SetOwner(this);
+	EquippedWeapon->SetReplicateMovement(false);
+	EquippedWeapon->Mesh->SetSimulatePhysics(false);
+	EquippedWeapon->SetActorEnableCollision(false);
+	EquippedWeapon->SetActorHiddenInGame(false);
+	
+	//DrawEquippedWeapon();
+	if (IsLocallyControlled())
+	{
+		GEngine->AddOnScreenDebugMessage(-1, 5, FColor::Cyan, "Attaching to 1p");
+		EquippedWeapon->AttachToComponent(GetMesh1P(), FAttachmentTransformRules::SnapToTargetNotIncludingScale, "GripPoint");
+	} else
+	{
+		GEngine->AddOnScreenDebugMessage(-1, 5, FColor::Cyan, "Attaching to 3p");
+		//EquippedWeapon->AttachToComponent(GetMesh(), FAttachmentTransformRules::SnapToTargetNotIncludingScale, "GripPoint");
+	}
 }
 
 void ACharacterBase::OnRep_HolsteredWeapon()
 {
 	if (!HolsteredWeapon) return;
-	HolsteredWeapon->SetOwner(this);
+	//HolsteredWeapon->SetOwner(this);
 	//HolsteredWeapon->SetReplicateMovement(false);
 	HolsteredWeapon->AttachToComponent(GetMesh(), FAttachmentTransformRules::SnapToTargetNotIncludingScale, "Holster");
 	HolsteredWeapon->SetActorHiddenInGame(true);
@@ -1226,12 +1230,32 @@ void ACharacterBase::DropEquippedWeapon()
 
 void ACharacterBase::DropWeapon(AWeaponBase* Gun)
 {
-	Gun->SetReplicateMovement(true);
 	if (!Gun) return;
 	Gun->Drop();
-	Gun->Mesh->AddImpulse(GetControlRotation().Vector() * 300, NAME_None, true);
 	WeaponsUpdated.Broadcast(EquippedWeapon, HolsteredWeapon);
 	EquippedWeapon = nullptr;
+	ServerDropWeapon(Gun);
+}
+
+void ACharacterBase::ServerDropWeapon_Implementation(AWeaponBase* Gun)
+{
+	EquippedWeapon = nullptr;
+	//Setting owner and replicates movement should be server oriented I think
+	Gun->SetOwner(nullptr);
+	Gun->SetReplicateMovement(true);
+	
+	//Since movement is replicated, run movement related code like Impulses on Server. Running on Multicast will result in rubberbanding
+	Gun->Mesh->AddImpulse(GetControlRotation().Vector() * 300, NAME_None, true);
+	
+	MulticastDropWeapon(Gun);
+}
+
+//When a character drops a weapon, we need to reset the state of EquippedWeapon
+void ACharacterBase::MulticastDropWeapon_Implementation(AWeaponBase* Gun)
+{
+	Gun->SetActorHiddenInGame(false);
+	Gun->Mesh->SetSimulatePhysics(true);
+	Gun->SetActorEnableCollision(true);
 }
 
 void ACharacterBase::RagdollSettled(UPrimitiveComponent* Component, FName Name)
