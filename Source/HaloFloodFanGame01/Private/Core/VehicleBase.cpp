@@ -174,7 +174,10 @@ void AVehicleBase::UnPossessed()
 	Super::UnPossessed();
 }
 
-
+void AVehicleBase::OnRep_Pilot()
+{
+	MulticastAttachPilot();
+}
 
 
 void AVehicleBase::Client_Unpossessed_Implementation()
@@ -339,8 +342,7 @@ void AVehicleBase::MulticastDetachPilot_Implementation()
 		}
 		if (Pilot->VehicleAnimExitMontages.Contains(AnimType)) Pilot->GetMesh()->GetAnimInstance()->Montage_Stop(0, *Pilot->VehicleAnimExitMontages.Find(AnimType.GetValue()));
 		//Pilot->SetActorLocation(ExitPoint->GetComponentLocation(), false);
-		if (Pilot->EquippedWeapon) Pilot->EquippedWeapon->SetActorHiddenInGame(false);
-
+		//if (Pilot->EquippedWeapon) Pilot->EquippedWeapon->SetActorHiddenInGame(false);
 	} else
 	{
 		UE_LOG(LogTemp, Warning, TEXT("Invalid pilot for %s"), *GetName());

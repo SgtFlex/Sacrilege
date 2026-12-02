@@ -143,10 +143,18 @@ bool UHealthComponent::IsAlive()
 
 void UHealthComponent::OnRep_Health()
 {
+	OnHealthUpdate.Broadcast(this);
 }
 
 void UHealthComponent::OnRep_Shields()
 {
+	OnHealthUpdate.Broadcast(this);
+}
+
+void UHealthComponent::Kill()
+{
+	if (!GEngine->GetCurrentPlayWorld()) return;
+	HealthDepleted(0, FVector::Zero(), FVector::Zero(), NAME_None);
 }
 
 float UHealthComponent::GetHealth() const

@@ -66,6 +66,9 @@ public:
 
 	UFUNCTION()
 	void OnRep_Shields();
+	
+	UFUNCTION(CallInEditor, BlueprintCallable)
+	void Kill();
 public:
 	UPROPERTY(EditAnywhere, ReplicatedUsing=OnRep_Health, Category="Unit Information|Health", meta = (DisplayPriority=1))
 	float Health = 100;

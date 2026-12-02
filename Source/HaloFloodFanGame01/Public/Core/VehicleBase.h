@@ -107,6 +107,9 @@ public:
 
 	UFUNCTION(Server, Reliable)
 	void ServerResetPilot();
+	
+	UFUNCTION()
+	void OnRep_Pilot();
 
 	UFUNCTION(NetMulticast, Reliable)
 	void MulticastDetachPilot();
@@ -224,7 +227,7 @@ public:
 	UPROPERTY(BlueprintAssignable)
 	FOnDamageStateChanged OnDamageStateChanged;
 
-	UPROPERTY(BlueprintReadWrite, ReplicatedUsing=MulticastAttachPilot)
+	UPROPERTY(BlueprintReadWrite, ReplicatedUsing=OnRep_Pilot)
 	ACharacterBase* Pilot;
 
 	UPROPERTY(BlueprintReadWrite)

@@ -220,8 +220,11 @@ void AAIControllerBase::UpdateTargetedEnemy(AActor* Actor)
 			SetAlertState(Alerted);
 			BlackboardComp->SetValueAsObject(TEXT("Enemy"), ClosestEnemy);
 			CurEnemy = ClosestEnemy;
-			if (APawn* ClosestPawn = Cast<APawn>(ClosestEnemy))
-				ClosestPawn->ReceiveControllerChangedDelegate.AddDynamic(this, &AAIControllerBase::TargetKilled);
+			if (APawn* ClosestPawn = Cast<APawn>(ClosestEnemy)) {
+				ClosestPawn->ReceiveControllerChangedDelegate.RemoveDynamic(this, &AAIControllerBase::TargetKilled);
+				ClosestPawn->ReceiveControllerChangedDelegate.AddUniqueDynamic(this, &AAIControllerBase::TargetKilled);
+			}
+				
 			else if (ClosestEnemy->Implements<UDamageableInterface>())
 				IDamageableInterface::Execute_GetHealthComponent(ClosestEnemy)->OnHealthDepleted.AddDynamic(this, &AAIControllerBase::TargetsHealthDepleted);
 			BlackboardComp->SetValueAsVector(TEXT("StimulusLocation"), ClosestEnemy->GetActorLocation());
@@ -240,6 +243,7 @@ void AAIControllerBase::UpdateTargetedEnemy(AActor* Actor)
 void AAIControllerBase::TargetKilled(APawn* KilledPawn, AController* OldController, AController* NewController)
 {
 	//if (KilledCharacter) BlackboardComp->SetValueAsVector(TEXT("StimulusLocation"), KilledCharacter->GetActorLocation());
+	GEngine->AddOnScreenDebugMessage(-1, 3, FColor::Cyan, TEXT("Our target died"));
 	SetAlertState(Suspicious);
 	BlackboardComp->SetValueAsObject(TEXT("Enemy"), nullptr);
 }

@@ -1144,7 +1144,6 @@ void ACharacterBase::Multi_PickupWeapon_Implementation(AWeaponBase* Gun)
 
 void ACharacterBase::DrawEquippedWeapon()
 {
-	GEngine->AddOnScreenDebugMessage(-1, 5, FColor::Red, TEXT("Calling DrawEquippedWeapon"));
 	if (!EquippedWeapon)
 	{
 		UE_LOG(LogTemp, Warning, TEXT("No equipped weapon for: %s"), *GetName());
@@ -1189,7 +1188,6 @@ void ACharacterBase::ClientSetupViewmodel_Implementation(bool bFirstPerson)
 	else
 	{
 		GetMesh1P()->bPauseAnims = true;
-		UE_LOG(LogTemp, Warning, TEXT("Attached to main mesh 3P"));
 		EquippedWeapon->AttachToComponent(GetMesh(), FAttachmentTransformRules::SnapToTargetNotIncludingScale, "GripPoint");
 	}
 }
