@@ -176,7 +176,29 @@ void AVehicleBase::UnPossessed()
 
 void AVehicleBase::OnRep_Pilot()
 {
-	MulticastAttachPilot();
+	if (!Pilot) return;
+	Pilot->GetCharacterMovement()->SetMovementMode(EMovementMode::MOVE_None);
+	Pilot->GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+	Pilot->GetCapsuleComponent()->SetCollisionResponseToChannel(ECollisionChannel::ECC_Vehicle, ECR_Ignore);
+	Pilot->GetMesh()->SetCollisionResponseToChannel(ECollisionChannel::ECC_GameTraceChannel4, ECR_Ignore);
+	FName Socket = NAME_None;
+	if (GetVehicleMesh()->DoesSocketExist("Seat")) Socket = "Seat";
+	if (AnimType!=Passenger && Pilot->EquippedWeapon) Pilot->EquippedWeapon->SetActorHiddenInGame(true);
+	Pilot->AttachToComponent(GetVehicleMesh(), FAttachmentTransformRules::SnapToTargetIncludingScale, Socket);
+}
+
+void AVehicleBase::OnRep_EngineOn()
+{
+	if (EngineOn) StartEngineFX();
+	else StopEngineFX();
+}
+
+void AVehicleBase::StartEngineFX_Implementation()
+{
+}
+
+void AVehicleBase::StopEngineFX_Implementation()
+{
 }
 
 
@@ -225,6 +247,7 @@ void AVehicleBase::ServerSetPilotToPossess_Implementation(ACharacterBase* NewPil
 	SetOwner(PilotController);
 	Pilot->bIsInVehicle = true;
 	Pilot->OccupiedVehicle = this;
+	EngineOn = true;
 	MulticastAttachPilot();
 	Pilot->OnKilled.AddUniqueDynamic(this, &AVehicleBase::OnPilotKilled);
 	PilotController->UnPossess();
@@ -243,14 +266,8 @@ void AVehicleBase::MulticastAttachPilot_Implementation()
 	{
 		FVector StartingPoint = Pilot->GetActorLocation();
 		if (Pilot->VehicleAnimEnterMontages.Contains(AnimType)) Pilot->GetMesh()->GetAnimInstance()->Montage_Play(*Pilot->VehicleAnimEnterMontages.Find(AnimType.GetValue()));
-		Pilot->GetCharacterMovement()->SetMovementMode(EMovementMode::MOVE_None);
-		Pilot->GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
-		Pilot->GetCapsuleComponent()->SetCollisionResponseToChannel(ECollisionChannel::ECC_Vehicle, ECR_Ignore);
-		Pilot->GetMesh()->SetCollisionResponseToChannel(ECollisionChannel::ECC_GameTraceChannel4, ECR_Ignore);
-		FName Socket = NAME_None;
-		if (GetVehicleMesh()->DoesSocketExist("Seat")) Socket = "Seat";
-		if (AnimType!=Passenger && Pilot->EquippedWeapon) Pilot->EquippedWeapon->SetActorHiddenInGame(true);
-		Pilot->AttachToComponent(GetVehicleMesh(), FAttachmentTransformRules::SnapToTargetIncludingScale, Socket);
+		OnRep_Pilot();
+		OnRep_EngineOn();
 		LerpToSeat(StartingPoint);
 	}
 }
@@ -272,12 +289,13 @@ void AVehicleBase::ServerExit_Implementation()
 {
 	if (AAIControllerBase* AIController = Cast<AAIControllerBase>(GetController()))
 		AIController->UnPossess();
-	MulticastExit();
+	EngineOn = false;
+	MulticastExit(Pilot->GetHealthComponent()->IsAlive());
 }
 
-void AVehicleBase::MulticastExit_Implementation()
+void AVehicleBase::MulticastExit_Implementation(bool bPilotAlive)
 {
-	if (!Pilot->GetHealthComponent()->IsAlive()) return;
+	if (!bPilotAlive) return;
 	LerpToExit();
 	if (Pilot->VehicleAnimExitMontages.Contains(AnimType.GetValue()))
 	{
@@ -325,28 +343,24 @@ void AVehicleBase::ServerResetPilot_Implementation()
 
 void AVehicleBase::MulticastDetachPilot_Implementation()
 {
-	if (IsValid(Pilot))
+	if (!Pilot) return;
+	Pilot->GetCharacterMovement()->SetMovementMode(EMovementMode::MOVE_NavWalking);
+	Pilot->DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
+	
+	//below should be on client only
+	Pilot->LerpCamera(GetCamera()->GetComponentTransform().GetRelativeTransform(Pilot->GetFirstPersonCameraComponent()->GetComponentTransform()), Pilot->GetFirstPersonCameraComponent()->GetRelativeTransform());
+	//Pilot->SetActorRotation(FRotator(0, 0, 0));
+	
+	if (Pilot->GetCapsuleComponent())
 	{
-		Pilot->GetCharacterMovement()->SetMovementMode(EMovementMode::MOVE_NavWalking);
-		Pilot->DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
-		
-		//below should be on client only
-		Pilot->LerpCamera(GetCamera()->GetComponentTransform().GetRelativeTransform(Pilot->GetFirstPersonCameraComponent()->GetComponentTransform()), Pilot->GetFirstPersonCameraComponent()->GetRelativeTransform());
-		//Pilot->SetActorRotation(FRotator(0, 0, 0));
-		
-		if (Pilot->GetCapsuleComponent())
-		{
-			Pilot->GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
-			Pilot->GetCapsuleComponent()->SetCollisionResponseToChannel(ECollisionChannel::ECC_Vehicle, ECR_Block);
-			Pilot->GetMesh()->SetCollisionResponseToChannel(ECollisionChannel::ECC_GameTraceChannel4, ECR_Block);
-		}
-		if (Pilot->VehicleAnimExitMontages.Contains(AnimType)) Pilot->GetMesh()->GetAnimInstance()->Montage_Stop(0, *Pilot->VehicleAnimExitMontages.Find(AnimType.GetValue()));
-		//Pilot->SetActorLocation(ExitPoint->GetComponentLocation(), false);
-		//if (Pilot->EquippedWeapon) Pilot->EquippedWeapon->SetActorHiddenInGame(false);
-	} else
-	{
-		UE_LOG(LogTemp, Warning, TEXT("Invalid pilot for %s"), *GetName());
+		Pilot->GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+		Pilot->GetCapsuleComponent()->SetCollisionResponseToChannel(ECollisionChannel::ECC_Vehicle, ECR_Block);
+		Pilot->GetMesh()->SetCollisionResponseToChannel(ECollisionChannel::ECC_GameTraceChannel4, ECR_Block);
 	}
+	if (Pilot->VehicleAnimExitMontages.Contains(AnimType) && Pilot->GetMesh()->GetAnimInstance()) Pilot->GetMesh()->GetAnimInstance()->Montage_Stop(0, *Pilot->VehicleAnimExitMontages.Find(AnimType.GetValue()));
+	Pilot->SetActorLocation(ExitPoint->GetComponentLocation(), false);
+	if (Pilot->EquippedWeapon) Pilot->EquippedWeapon->SetActorHiddenInGame(false);
+	
 }
 
 

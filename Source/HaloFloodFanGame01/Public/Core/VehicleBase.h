@@ -97,7 +97,7 @@ public:
 	void ServerExit();
 
 	UFUNCTION(NetMulticast, Reliable)
-	void MulticastExit();
+	void MulticastExit(bool bPilotAlive = true);
 
 	UFUNCTION(BlueprintCallable, BlueprintNativeEvent)
 	void DoVehicleUnpossession();
@@ -110,6 +110,15 @@ public:
 	
 	UFUNCTION()
 	void OnRep_Pilot();
+
+	UFUNCTION()
+	void OnRep_EngineOn();
+
+	UFUNCTION(BlueprintCallable, BlueprintNativeEvent)
+	void StartEngineFX();
+
+	UFUNCTION(BlueprintCallable, BlueprintNativeEvent)
+	void StopEngineFX();
 
 	UFUNCTION(NetMulticast, Reliable)
 	void MulticastDetachPilot();
@@ -229,6 +238,9 @@ public:
 
 	UPROPERTY(BlueprintReadWrite, ReplicatedUsing=OnRep_Pilot)
 	ACharacterBase* Pilot;
+
+	UPROPERTY(BlueprintReadOnly, ReplicatedUsing=OnRep_EngineOn)
+	bool EngineOn;
 
 	UPROPERTY(BlueprintReadWrite)
 	AController* PilotController;
