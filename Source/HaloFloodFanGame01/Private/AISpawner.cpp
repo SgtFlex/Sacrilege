@@ -51,6 +51,7 @@ void AAISpawner::Tick(float DeltaTime)
 
 void AAISpawner::TriggerSpawn()
 {
+	if (!HasAuthority()) return;
 	SpawnedChars.Empty();
 	TArray<ACharacterBase*> Spawned;
 	
