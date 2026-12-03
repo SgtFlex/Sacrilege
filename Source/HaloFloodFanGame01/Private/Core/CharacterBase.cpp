@@ -69,6 +69,12 @@ ACharacterBase::ACharacterBase()
 	FirstPersonCameraComponent->bUsePawnControlRotation = true;
 }
 
+void ACharacterBase::PostInitializeComponents()
+{
+	Super::PostInitializeComponents();
+	if (GetHealthComponent()) GetHealthComponent()->OnHealthDepleted.AddDynamic(this, &ACharacterBase::OnHealthDepleted);
+}
+
 void ACharacterBase::ApplyPhysicsImpulse_Implementation(FVector Force, FVector Location, FName BoneName)
 {
 	if (GetHealthComponent()->IsAlive())
@@ -96,8 +102,12 @@ void ACharacterBase::BeginPlay()
 	SpawnLoadout();
 
 	
-	if (GetHealthComponent()) GetHealthComponent()->OnHealthDepleted.AddDynamic(this, &ACharacterBase::OnHealthDepleted);
-
+	
+	if (GetHealthComponent()->GetHealth() <= 0)
+	{
+		OnHealthDepleted(0, FVector::Zero());
+		CreateRagdollCorpse();
+	}
 	InputDeviceSubsystem = GetGameInstance()->GetEngine()->GetEngineSubsystem<UInputDeviceSubsystem>();
 }
 
@@ -466,7 +476,6 @@ void ACharacterBase::OnHealthDepleted_Implementation(float Damage, FVector Damag
 void ACharacterBase::SV_OnHealthDepleted_Implementation(float Damage, FVector Force, FVector HitLocation,
 	FName HitBoneName, AController* EventInstigator, AActor* DamageCauser)
 {
-	
 	if (GetController())
 	{
 		if (Cast<AAIController>(GetController())) GetController()->Destroy();

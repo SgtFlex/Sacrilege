@@ -88,6 +88,8 @@ class HALOFLOODFANGAME01_API ACharacterBase : public ACharacter, public IDamagea
 public:
 	// Sets default values for this pawn's properties
 	ACharacterBase();
+
+	virtual void PostInitializeComponents() override;
 	
 	/** Returns Mesh1P subobject **/
 	UFUNCTION(BlueprintCallable)

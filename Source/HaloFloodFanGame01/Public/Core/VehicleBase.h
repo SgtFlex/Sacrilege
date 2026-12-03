@@ -88,25 +88,34 @@ public:
 	void Enter(ACharacterBase* NewPilot);
 
 	UFUNCTION(Client, Reliable)
-	void CL_Enter(ACharacterBase* NewPilot);
+	void ClientEnter(ACharacterBase* NewPilot);
+
+	UFUNCTION(Server, Reliable)
+	void ServerEnter(ACharacterBase* NewPilot);
+	
+	UFUNCTION(NetMulticast, Reliable)
+	void MulticastEnter();
+
+	UFUNCTION(BlueprintCallable, BlueprintNativeEvent)
+	void StartExit();
+
+	UFUNCTION(Server, Reliable)
+	void ServerStartExit();
+
+	UFUNCTION(NetMulticast, Reliable)
+	void MulticastStartExit(bool bPilotAlive = true);
 
 	UFUNCTION(BlueprintCallable, BlueprintNativeEvent)
 	void Exit();
+
+	UFUNCTION(Client, Reliable)
+	void ClientExit();
 
 	UFUNCTION(Server, Reliable)
 	void ServerExit();
 
 	UFUNCTION(NetMulticast, Reliable)
-	void MulticastExit(bool bPilotAlive = true);
-
-	UFUNCTION(BlueprintCallable, BlueprintNativeEvent)
-	void DoVehicleUnpossession();
-
-	UFUNCTION(Client, Reliable)
-	void CL_Exit();
-
-	UFUNCTION(Server, Reliable)
-	void ServerResetPilot();
+	void MulticastExit();
 	
 	UFUNCTION()
 	void OnRep_Pilot();
@@ -119,15 +128,6 @@ public:
 
 	UFUNCTION(BlueprintCallable, BlueprintNativeEvent)
 	void StopEngineFX();
-
-	UFUNCTION(NetMulticast, Reliable)
-	void MulticastDetachPilot();
-
-	UFUNCTION(Server, Reliable)
-	void ServerSetPilotToPossess(ACharacterBase* NewPilot);
-	
-	UFUNCTION(NetMulticast, Reliable)
-	void MulticastAttachPilot();
 
 	UFUNCTION(BlueprintImplementableEvent)
 	void LerpToSeat(const FVector& StartingPoint);

@@ -144,6 +144,10 @@ bool UHealthComponent::IsAlive()
 void UHealthComponent::OnRep_Health()
 {
 	OnHealthUpdate.Broadcast(this);
+	if (Health <= 0)
+	{
+		OnHealthDepleted.Broadcast(0, FVector::Zero(), FVector::Zero(), NAME_None, nullptr, nullptr);
+	}
 }
 
 void UHealthComponent::OnRep_Shields()

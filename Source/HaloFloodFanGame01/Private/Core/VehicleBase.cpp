@@ -215,10 +215,10 @@ void AVehicleBase::Client_Unpossessed_Implementation()
 void AVehicleBase::Enter_Implementation(ACharacterBase* NewPilot)
 {
 	if (bIsDestroyed || Pilot) return;
-	ServerSetPilotToPossess(NewPilot);
+	ServerEnter(NewPilot);
 	if (IsPlayerControlled())
 	{
-		CL_Enter(NewPilot);
+		ClientEnter(NewPilot);
 	}
 	for (auto ChildVehicle : ChildVehicles)
 	{
@@ -231,7 +231,7 @@ void AVehicleBase::Enter_Implementation(ACharacterBase* NewPilot)
 	IgnoreListUpdated.Broadcast();
 }
 
-void AVehicleBase::CL_Enter_Implementation(ACharacterBase* NewPilot)
+void AVehicleBase::ClientEnter_Implementation(ACharacterBase* NewPilot)
 {
 	// if (IsLocallyControlled())
 	// {
@@ -240,7 +240,7 @@ void AVehicleBase::CL_Enter_Implementation(ACharacterBase* NewPilot)
 	// }
 }
 
-void AVehicleBase::ServerSetPilotToPossess_Implementation(ACharacterBase* NewPilot)
+void AVehicleBase::ServerEnter_Implementation(ACharacterBase* NewPilot)
 {
 	Pilot = NewPilot;
 	PilotController = Pilot->GetController();
@@ -248,7 +248,7 @@ void AVehicleBase::ServerSetPilotToPossess_Implementation(ACharacterBase* NewPil
 	Pilot->bIsInVehicle = true;
 	Pilot->OccupiedVehicle = this;
 	EngineOn = true;
-	MulticastAttachPilot();
+	MulticastEnter();
 	Pilot->OnKilled.AddUniqueDynamic(this, &AVehicleBase::OnPilotKilled);
 	PilotController->UnPossess();
 	if (Cast<APlayerController>(PilotController))
@@ -260,7 +260,7 @@ void AVehicleBase::ServerSetPilotToPossess_Implementation(ACharacterBase* NewPil
 	}
 }
 
-void AVehicleBase::MulticastAttachPilot_Implementation()
+void AVehicleBase::MulticastEnter_Implementation()
 {
 	if (IsValid(Pilot))
 	{
@@ -272,29 +272,29 @@ void AVehicleBase::MulticastAttachPilot_Implementation()
 	}
 }
 
-void AVehicleBase::Exit_Implementation()
+void AVehicleBase::StartExit_Implementation()
 {
 	if (!Pilot) return;
-	ServerExit();
+	ServerStartExit();
 	if (Pilot)
 		if (Pilot->GetHealthComponent()->IsAlive())
-			GetWorldTimerManager().SetTimer(ExitDelayHandle, this, &AVehicleBase::DoVehicleUnpossession, ExitTime, false);
+			GetWorldTimerManager().SetTimer(ExitDelayHandle, this, &AVehicleBase::Exit, ExitTime, false);
 		else
 		{
-			DoVehicleUnpossession();
+			Exit();
 		}
 }
 
-void AVehicleBase::ServerExit_Implementation()
+void AVehicleBase::ServerStartExit_Implementation()
 {
 	if (AAIControllerBase* AIController = Cast<AAIControllerBase>(GetController()))
 		AIController->UnPossess();
 	EngineOn = false;
 	OnRep_EngineOn();
-	MulticastExit(Pilot->GetHealthComponent()->IsAlive());
+	MulticastStartExit(Pilot->GetHealthComponent()->IsAlive());
 }
 
-void AVehicleBase::MulticastExit_Implementation(bool bPilotAlive)
+void AVehicleBase::MulticastStartExit_Implementation(bool bPilotAlive)
 {
 	if (!bPilotAlive) return;
 	LerpToExit();
@@ -305,17 +305,17 @@ void AVehicleBase::MulticastExit_Implementation(bool bPilotAlive)
 	}
 }
 
-void AVehicleBase::DoVehicleUnpossession_Implementation()
+void AVehicleBase::Exit_Implementation()
 {
 	if (!Pilot) return;
 	if (IsPlayerControlled())
-		CL_Exit();
-	ServerResetPilot();
+		ClientExit();
+	ServerExit();
 	OnExited.Broadcast();
 	IgnoreListUpdated.Broadcast();
 }
 
-void AVehicleBase::CL_Exit_Implementation()
+void AVehicleBase::ClientExit_Implementation()
 {
 	if (IsLocallyControlled())
 	{
@@ -324,7 +324,7 @@ void AVehicleBase::CL_Exit_Implementation()
 	}
 }
 
-void AVehicleBase::ServerResetPilot_Implementation()
+void AVehicleBase::ServerExit_Implementation()
 {
 	if (!Pilot) return;
 	Pilot->SetActorRotation(GetControlRotation());
@@ -336,13 +336,13 @@ void AVehicleBase::ServerResetPilot_Implementation()
 	Pilot->bIsInVehicle = false;
 	Pilot->OccupiedVehicle = nullptr;
 	Pilot->OnKilled.RemoveDynamic(this, &AVehicleBase::OnPilotKilled);
-	MulticastDetachPilot();
+	MulticastExit();
 	SetOwner(nullptr);
 	Pilot = nullptr;
 	PilotController = nullptr;
 }
 
-void AVehicleBase::MulticastDetachPilot_Implementation()
+void AVehicleBase::MulticastExit_Implementation()
 {
 	if (!Pilot) return;
 	Pilot->GetCharacterMovement()->SetMovementMode(EMovementMode::MOVE_NavWalking);
@@ -405,7 +405,7 @@ FVector AVehicleBase::GetNavAgentLocation() const
 void AVehicleBase::OnPilotKilled(ACharacterBase* Character, AController* Killer, AActor* Causer)
 {
 	//UE_LOG(LogTemp, Warning, TEXT("%hhd"), Pilot->bIsInVehicle);
-	Exit();
+	StartExit();
 }
 
 void AVehicleBase::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
