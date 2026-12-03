@@ -290,6 +290,7 @@ void AVehicleBase::ServerExit_Implementation()
 	if (AAIControllerBase* AIController = Cast<AAIControllerBase>(GetController()))
 		AIController->UnPossess();
 	EngineOn = false;
+	OnRep_EngineOn();
 	MulticastExit(Pilot->GetHealthComponent()->IsAlive());
 }
 
